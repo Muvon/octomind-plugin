@@ -32,14 +32,14 @@ url = "http://localhost:9000/mcp"
 headers = { Authorization = "Bearer {{ENV:SEARCH_TOKEN}}" }
 timeout_seconds = 30
 tools = ["search_*"]
-auto_bind = ["developer:general"]
+auto_bind = ["developer"]
 ```
 
 Required fields and allowed values:
 - `name` (unique), `type` (`stdio`, `http`, or `builtin`), `timeout_seconds` (1 to 3600), `tools` (list; empty means all tools the server offers; trailing `*` wildcards allowed).
 - stdio: `command` and `args` (use `[]` for none); optional `env` (table) and `cwd`.
 - http: `url`; optional `headers` (table).
-- `auto_bind` is optional: a list of exact role tags. `developer` does not match `developer:general`.
+- `auto_bind` is optional: a list of exact role tags. `developer` does not match its variant `developer:acme`; list each tag.
 - `{{ENV:KEY}}` is replaced from the environment Octomind was started in. It works in `command`, `args`, `env` and `headers`. If a referenced variable is unset or empty, a stdio server is not spawned and an http server cannot connect.
 - An http server with no `Authorization` header gets OAuth discovery when the server asks for sign-in. A configured `Authorization` header turns that off.
 
@@ -98,7 +98,7 @@ Pitfalls:
 
 ## Built-in servers
 
-Octomind provides `core`, `orchestration`, `runtime` and `agent` with `type = "builtin"`. The default config already declares them; no file is needed. A role reaches them through `server_refs` and `allowed_tools`, for example `server_refs = ["runtime"]`, `allowed_tools = ["runtime:*"]`. `orchestration` offers `tap`, `schedule` and `monitor`; `runtime` offers `mcp`, `agent`, `skill` and `capability`; `agent` offers one `agent_<name>` tool per `[[agents]]` entry.
+Octomind provides `core`, `orchestration` and `runtime` with `type = "builtin"`. The default config already declares them; no file is needed. A role reaches them through `server_refs` and `allowed_tools`, for example `server_refs = ["runtime"]`, `allowed_tools = ["runtime:*"]`. `orchestration` offers `tap`, `schedule` and `monitor`; `runtime` offers `mcp`, `skill` and `capability`. For delegation, grant `server_refs = ["orchestration"]` and `allowed_tools = ["orchestration:tap"]`.
 
 Filesystem tools are not built in. They come from an external server such as `octofs`, usually through a tap capability.
 

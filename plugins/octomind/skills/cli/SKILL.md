@@ -23,6 +23,7 @@ octomind --version && octomind config --show
 - Ask the user before running a piped installer. Scoop also works: `scoop bucket add muvon https://github.com/Muvon/scoop-bucket`, then `scoop install muvon/octomind`.
 - Not found after install: `export PATH="$HOME/.local/bin:$PATH"`.
 - Pin a release: `curl -fsSL https://octomind.run/install.sh | bash -s -- --version "<tag>"`. Another directory: set `OCTOMIND_INSTALL_DIR`.
+- Servers, containers and CI: each release also ships `octomind-headless-<version>-<target>` (`run --format`, workflows, ACP; no interactive session, no WebSocket server) and `octomind-server-<version>-<target>` (headless plus `octomind server`). From source: `cargo install octomind --no-default-features`, adding `--features server` for the server build.
 
 ## Model access
 
@@ -89,33 +90,36 @@ sibling TOML file.
 ### Model settings
 
 In `[model]`: `name`, `reasoning_effort` (none, low, medium, high, xhigh, max), `max_tokens`, `max_retries`, `request_timeout_seconds` (one attempt's total deadline, 0 disables),
-`stream_timeout_seconds` (inactivity limit, 0 disables), `request_transport` (`websocket` or `http`, only octohub and chatgpt use it). Root `default` is the tag for bare `run`.
+`stream_timeout_seconds` (inactivity limit, 0 disables), `request_transport` (`websocket` or `http`, only octohub and chatgpt use it). Root `default` is the agent for bare `run`.
 
 Disable telemetry with `telemetry = false`, `OCTOMIND_TELEMETRY=0` or `DO_NOT_TRACK=1`. For cost limits, compression, the supervisor, learning, or any other behaviour change, use `octomind:customize`.
 
 ## Tags and taps
 
-The optional argument of `octomind run` is a tag, not a message. A bare name (`assistant`) selects a local `[[roles]]` entry.
-A `category:variant` tag (`developer:general`) is resolved from taps. No tag: the `default` key.
-The shipped config has roles `assistant`, `task_refiner`, `task_researcher`, `reduce`. `octomind complete run` lists installed/cached
-tap tags and configured roles, not every tap agent.
+The optional argument of `octomind run` is an agent name, not a message. A name starts the local `[[roles]]` entry of that name, or else the tap agent of that name (`octomind run developer` starts the base agent of the namespace `developer`, the file `agents/developer/default.toml` of a tap). `<namespace>:<variant>` (for example `acme:reviewer`) starts a variant, the file `agents/<namespace>/<variant>.toml` of a private tap; `<namespace>:default` is the base agent. A local role with the same name as a tap agent takes priority. No name: the `default` key, which the shipped config sets to `assistant`, the global assistant.
+A specialty of an agent is a skill of its namespace, and a variant is the exception (only when a skill cannot do the job: own prompt, own tools, own model or own safety rules); it loads when the request matches the skill's rules, or when `OCTOMIND_SKILLS=a,b` preloads it.
+The shipped config has roles `task_refiner`, `task_researcher`, `reduce`. `octomind complete run` lists installed/cached
+tap agent names and configured roles, not every tap agent.
+
+**Delegation is different from CLI lookup.** The `tap` tool runs only tap-defined roles, never a local `[[roles]]` entry. The old `[[agents]]` table, builtin `agent` server, `runtime:agent` and `agent_*` tools are removed. For a one-off role, use the tap tool's `create` action and pass its session-private tag to `run`; use `persist` to keep it in the personal tap (no approval prompt, like `mcp persist`) and `unpersist` to delete it. See `octomind:customize` for arguments.
 
 Taps: `octomind tap` (list), `octomind tap myorg/my-agents` (clones `github.com/myorg/octomind-my-agents`),
 `octomind tap myorg/my-agents ./local-dir` (symlink), `octomind untap myorg/my-agents`. The built-in `muvon/tap` is
-always present, cannot be added or removed, and is searched last. The first tap listing a tag wins.
+always present, cannot be added or removed, and is searched last. The first tap listing an agent name wins. The built-in tap and the revision of it to serve come from `[registry] tap` and `ref` in the config.
 
 To create a role, tap or MCP server, use `octomind:customize`. In an interactive session, inspect tools with `/mcp list`, `/mcp full`, `/mcp health`.
 
 ## Running
 
 ```bash
-printf '%s\n' 'Explain the auth module' | octomind run developer:general -m 'openai:gpt-5.6-sol' --format plain
-printf '%s\n' 'Add retry logic and update tests' | octomind run developer:general --format plain
-printf '%s\n' 'List TODOs in src/' | octomind run developer:general --format jsonl | jq -r 'select(.type=="assistant").content'
+printf '%s\n' 'Explain the auth module' | octomind run developer -m 'openai:gpt-5.6-sol' --format plain
+printf '%s\n' 'Add retry logic and update tests' | octomind run developer --format plain
+printf '%s\n' 'List TODOs in src/' | octomind run developer --format jsonl | jq -r 'select(.type=="assistant").content'
 printf '%s\n' 'Continue the auth work' | octomind run --name feature-auth --format plain   # create, or resume if it exists
 printf '%s\n' 'Carry on' | octomind run --resume-recent --format plain                      # latest session for this directory
 ```
 
+- The examples name `developer`, which implements bug fixes, features, and refactors.
 - `run` has no message argument. Pipe the prompt on stdin. Piped stdin or any `--format` makes the run non-interactive
   (`plain` or `jsonl` only); empty stdin fails with `No input provided via stdin`. Always pipe prompts when running through
   an agent's shell tool. Bare `octomind`, `octomind run [tag]` without a pipe and `--resume` are for the user's own terminal.
@@ -123,6 +127,7 @@ printf '%s\n' 'Carry on' | octomind run --resume-recent --format plain          
   `cost`, `status`, `error`, `mcp_notification`, `skill`, `evolution`, `injected`. Take the final answer from the last
   `assistant` event; also check `error` events and the exit code.
 - Exit codes: `0` ok, `1` failed, `2` bad arguments, `75` stopped at a spending threshold (session saved, resumable), `130` force-stopped (second Ctrl+C or SIGTERM).
+- `--readonly` (`run`, `acp`) offers and runs only tools marked read-only: no shell, no delegation, `/run` and `/workflow` refused; fixed for the session and restored on resume. Scripts the user configured (skill `validate`, guardrails, hooks) still run.
 - `--sandbox` (or `sandbox = true`) restricts writes to the working directory for `run`, `server`, `acp` (Landlock on Linux,
   Seatbelt on macOS; Windows only warns).
 - `--schema todos.schema.json` constrains replies to a JSON Schema object file; the model must support structured output;
@@ -132,7 +137,7 @@ printf '%s\n' 'Carry on' | octomind run --resume-recent --format plain          
 **Long or iterative work: daemon + send.** Run the daemon as a background shell command with a non-empty piped prompt:
 
 ```bash
-printf '%s\n' 'Implement the OAuth refresh flow' | octomind run developer:general --name oauth --daemon --format jsonl >oauth.jsonl 2>oauth.log &
+printf '%s\n' 'Implement the OAuth refresh flow' | octomind run developer --name oauth --daemon --format jsonl >oauth.jsonl 2>oauth.log &
 oauth_pid=$!   # keep the pid for stopping it
 octomind send --name oauth "Now add error handling for token expiry"   # same user and host
 ```
@@ -150,20 +155,20 @@ stdin or running steps. A real run writes progress to stderr, and stdout stays e
 - `octomind vars [--preview | --expand]` shows the placeholders and their values.
 - `octomind server [TAG] [--host H] [-p PORT] [--sandbox] [--allow-origin URL]` starts the WebSocket server, by default on `127.0.0.1:8080`. It has no TLS and no
   authentication unless `OCTOMIND_SERVER_TOKEN` is set.
-- `octomind acp [TAG] [-n NAME] [-r SESSION] [--resume-recent] [-m MODEL] [--sandbox]` runs an ACP agent over stdio for editors.
+- `octomind acp [TAG] [-n NAME] [-r SESSION] [--resume-recent] [-m MODEL] [--sandbox] [--readonly]` runs an ACP agent over stdio for editors.
 - `octomind completion <bash|zsh|fish|powershell|elvish>` prints a shell completion script.
 
 ## Pitfalls
 
-- `octomind run 'fix it'` treats the text as a tag. Always pipe.
+- `octomind run 'fix it'` treats the text as an agent name. Always pipe.
 - `--format` on a terminal with nothing piped errors unless you also pass `--daemon`.
 - `.env` files override exported variables, and the project `./.env` beats the user one. An empty assignment still masks
   an earlier value. `OCTOMIND_CONFIG_PATH` does not move the user `.env`.
 - A sibling-file entry whose `name` matches an existing `[[roles]]` or `[[mcp.servers]]` replaces that entry entirely; repeat every field.
 - A stray backup `*.toml` in the config directory is merged too.
-- Bare role names must match a local `[[roles]]` entry; unknown names are rejected. Don't name a local role like a tap tag.
+- On the CLI, a bare name must match a local role or a tap agent. Only direct CLI lookup gives a same-named local role priority over the tap agent.
 - Tap agents fetch their manifest and dependencies on first use (needs network). Manifests are cached; a tap edit may stay
-  hidden until `cache_ttl_hours` passes, or delete `<data-dir>/agents/<category>/<variant>.toml`.
+  hidden until `cache_ttl_hours` passes, or delete `<data-dir>/agents/<name>.*.toml`.
 - A tap manifest `{{ENV:KEY}}` with the variable unset prompts, then appends the answer to `./.env` in the current directory.
   Supply keys beforehand. MCP server questions (elicitation) are declined in piped and `--format` runs.
 - The `google:` prefix is not accepted; use `google-vertex:` or `google-studio:`. `openai:` uses the Responses API;

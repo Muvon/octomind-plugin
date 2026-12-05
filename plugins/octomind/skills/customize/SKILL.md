@@ -1,6 +1,6 @@
 ---
 name: customize
-description: Add or change how Octomind behaves through its own extension points - slash commands (`[[commands]]`, `/run`), `[[layers]]`, `[[agents]]`, `[[prompts]]`, `[[roles]]`, `[[mcp.servers]]`, webhook `[[hooks]]`, `.agents/guardrails.toml` guards and pipes, `.agents/tools` scripts, Octomind skills with activation rules, workflow TOML, taps and agent manifests, scheduled messages, and supervisor, learning, compression, capability or spending settings. Use only when the request names Octomind or the conversation is already configuring Octomind. Not for Claude Code's or Codex's own commands, hooks, skills, plugins or MCP settings, not for changing Octomind's Rust source, and not for installing, signing in or running it (use octomind:cli).
+description: Add or change how Octomind behaves through its own extension points - slash commands (`[[commands]]`, `/run`), `[[prompts]]`, `[[roles]]`, `[[mcp.servers]]`, webhook `[[hooks]]`, `.agents/guardrails.toml` guards and pipes, `.agents/tools` scripts, Octomind skills with activation rules, workflow TOML, taps and agent manifests, scheduled messages, and supervisor, learning, compression, capability or spending settings. Use only when the request names Octomind or the conversation is already configuring Octomind. Not for Claude Code's or Codex's own commands, hooks, skills, plugins or MCP settings, not for changing Octomind's Rust source, and not for installing, signing in or running it (use octomind:cli).
 license: Apache-2.0
 compatibility: Needs the octomind binary (Linux, macOS, Windows) to validate changes. Shell examples use Bash syntax.
 ---
@@ -14,10 +14,10 @@ This skill says which one a request needs. Read the matching reference file befo
 
 | The user wants | Use | Where it goes | Read |
 |---|---|---|---|
-| A `/run <name>` command that hands work to another role | `[[commands]]` plus a role | Config directory | `references/commands-layers-agents.md` |
+| A user-triggered `/run <name>` command that starts a role | `[[commands]]` plus a role | Config directory | `references/commands-layers-agents.md` |
 | A reusable prompt sent with `/prompt <name>` | `[[prompts]]` | Config directory | `references/commands-layers-agents.md` |
-| A sub-agent the main agent can call as a tool | `[[agents]]` | Config directory | `references/commands-layers-agents.md` |
-| A persona with its own prompt, model or tool access | `[[roles]]` | Config directory | `references/roles.md` |
+| A role the model can delegate to | A tap agent, or a session-private variant made with `tap(create)` | Tap manifest or current session | `references/taps.md` |
+| A local `octomind run` role with its own prompt, model or tool access | `[[roles]]` | Config directory | `references/roles.md` |
 | Tools from an external MCP server | `[[mcp.servers]]` | `mcp-<name>.toml` in the config directory | `references/mcp-servers.md` |
 | A project script the agent can call | Executable script | `<workdir>/.agents/tools/<name>` | `references/local-tools.md` |
 | Fixed rules that block, rewrite or check work | Guards, pipes, hooks, validators | `<workdir>/.agents/guardrails.toml` | `references/guardrails.md` |
@@ -60,7 +60,7 @@ A reference file may lag a new release. For exact fields, read the shipped templ
 | Topic | Slug |
 |---|---|
 | Every config key | `reference/03-config-reference` |
-| Commands, layers, agents, prompts | `usage/10-commands-and-layers` |
+| Commands, layers, prompts | `usage/10-commands-and-layers` |
 | Roles | `usage/06-roles` |
 | MCP servers and runtime tools | `usage/07-mcp-tools` |
 | Skills | `usage/15-skills` |

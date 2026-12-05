@@ -1,6 +1,6 @@
 # Evidence for references/guardrails.md
 
-`D` = `doc/` and `S` = `src/` in /Users/dk/Work/dev/muvon/octomind (local checkout); line numbers as of 2026-11-08, Octomind 0.70.0.
+`D` = `doc/` and `S` = `src/` in /Users/dk/Work/dev/muvon/octomind (local checkout); line numbers as of 2026-11-08, Octomind 0.70.0. Rows about domain leads, `tap init` and renamed tags were checked on 2026-11-10 against the working tree of the release that follows 0.70.0.
 Tested here: example scripts run directly with sample stdin (exit codes as claimed) and the example TOML parses with Python `tomllib`. The Octomind loader and guard/hook/validator matching were not run (no session): read from source only.
 
 claim | source | verbatim quote
@@ -42,7 +42,7 @@ Rejection error text | S/session/pipe.rs:171 | "return Err(anyhow!("Pipe '{}' re
 Pipe env vars | D/usage/18-guardrails.md:214 | "`OCTOMIND_ROLE`, `OCTOMIND_WORKDIR`, `OCTOMIND_SCRIPT_DIR`, `PIPE_NAME`, `PIPE_RUN_COUNT`, `SESSION_MESSAGE_COUNT`"
 Pipe env set in code | S/session/pipe.rs:113 | "cmd.env("SESSION_MESSAGE_COUNT", message_count.to_string());"
 Slash commands not controllable by a pipe | D/usage/18-guardrails.md:259 | "Known slash commands are dispatched separately; a pipe is not a way to forbid `/exit` or `/done`."
-Pipe example runs with octomind run ... --format jsonl | D/usage/18-guardrails.md:37 | "printf '%s\n' 'Explain the project rule added to this request.' | octomind run developer:general --format jsonl"
+Pipe example runs with octomind run ... --format jsonl | D/usage/18-guardrails.md:37 | "printf '%s\n' 'Explain the project rule added to this request.' | octomind run developer --format jsonl"
 
 ## guard
 Guard match and message required; has, when optional | S/config/guardrails.rs:105 | "struct RawGuard {"
@@ -130,7 +130,7 @@ No retry cap (cont.) | D/usage/18-guardrails.md:528 | "no `[skills].max_retries`
 Not gated by auto_validation | D/usage/18-guardrails.md:435 | "`[skills].auto_validation` config flag — that flag only controls skill validators."
 Negative shell condition means not attempted | D/usage/18-guardrails.md:478 | "History cannot prove that tests passed: the negative shell condition below means no matching call was attempted, not no"
 Validator source_kind | D/usage/18-guardrails.md:601 | "| `guardrail_validator` | a `[[validator]]` script exited non-zero (with non-empty trimmed stdout) |"
-Validator example payload | D/usage/18-guardrails.md:524 | "printf '%s' '{"validator":"validation-statement","role":"developer:general","assistant_text":"Changed the docs.","triggered_by":[]}' | .agents/validators/validation-statement"
+Validator example payload | D/usage/18-guardrails.md:524 | "printf '%s' '{"validator":"validation-statement","role":"developer","assistant_text":"Changed the docs.","triggered_by":[]}' | .agents/validators/validation-statement"
 
 ## Loading, reload, errors
 Missing file means no rules | S/config/guardrails.rs:397 | "/// Missing file = empty guardrails (silent). Parse errors are logged"

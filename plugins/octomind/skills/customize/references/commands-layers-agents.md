@@ -1,8 +1,8 @@
-# Commands, agents, and prompt templates
+# Commands and prompt templates
 
-Add slash commands, sub-agent tools, and prompt shortcuts to Octomind sessions by writing small TOML files in the config directory.
+Add slash commands and prompt shortcuts to Octomind sessions by writing small TOML files in the config directory.
 
-All four extensions are TOML tables in a sibling file inside `<data-dir>/config/`. `<data-dir>` is `$OCTOMIND_DATA_DIR`, or `~/.local/share/octomind` by default. Every `*.toml` in that directory is merged into the config, so never rewrite `config.toml`. Entries with the same `name` replace each other as a whole; the later file wins.
+Commands and prompts are TOML tables in a sibling file inside `<data-dir>/config/`. `<data-dir>` is `$OCTOMIND_DATA_DIR`, or `~/.local/share/octomind` by default. Every `*.toml` in that directory is merged into the config, so never rewrite `config.toml`. Entries with the same `name` replace each other as a whole; the later file wins.
 
 ## Commands (`[[commands]]`, run with `/run`)
 
@@ -44,51 +44,7 @@ Pitfalls:
 
 ## Old `[[layers]]` entries
 
-Do not write `[[layers]]`. No release runs it, and the key is removed after 0.70.1. Delete old entries: once the key is gone, `octomind config --validate` reports them as unknown and exits 1. To run a stage, write a `[[commands]]` entry (user-triggered) or an `[[agents]]` entry (model-triggered). Multi-step pipelines belong to `octomind workflow`.
-
-## Agents (`[[agents]]`)
-
-Where it goes: `<data-dir>/config/agents.toml`.
-
-```toml
-[[roles]]
-name = "analyst"
-system = "Analyze the supplied text. Report assumptions and risks."
-welcome = ""
-
-[roles.mcp]
-server_refs = []
-allowed_tools = []
-
-[[agents]]
-name = "analyst"
-description = "Analyze supplied text and report assumptions and risks."
-command = "octomind acp analyst"
-workdir = "."
-
-[[roles]]
-name = "delegator"
-system = "Delegate analysis to agent_analyst and explain its findings."
-welcome = "Ready."
-
-[roles.mcp]
-server_refs = ["agent"]
-allowed_tools = ["agent:*"]
-```
-
-Required fields: `name`, `description`, `command`; `workdir` is optional. There are no input or output modes. Each agent becomes a model-callable tool `agent_<name>` with arguments `task` (required text) and `async` (boolean, default false). The agent starts with no memory of the conversation, so `task` must carry all context. An async result comes back later as a user message, `[Async agent '<name>' completed]`. The number of async jobs is capped at the CPU count.
-
-The parent role must list the `agent` server in `server_refs` and allow it in `allowed_tools`, as `delegator` does above.
-
-Dynamic agents: the `runtime` server's `agent` tool creates temporary agents with no config edit. Call it with `add` (`name` and `system` required; `description`, `model`, `server_refs`, `allowed_tools`, `workdir` optional), then `enable`, then call `agent_<name>`. Other actions are `list`, `disable`, `remove`. They run in the same process and are gone when the session ends. The parent role needs `runtime` in `server_refs`.
-
-How it activates: start a new session with a parent role that has the `agent` server (run `octomind run delegator`). Dynamic agents work in the running session.
-
-How to verify: `octomind config --validate`; then in the session `/mcp full` must show `agent_analyst`.
-
-Pitfalls:
-- The shipped `context_gatherer` agent runs `octomind acp context_gatherer`, but no role of that name ships. Define the role or change the command before using it.
-- A parent role without `agent` in `server_refs` never sees the tools. A name used by both a config agent and a dynamic agent is refused as ambiguous.
+Do not write `[[layers]]`. No release runs it, and the key is removed after 0.70.1. Delete old entries: once the key is gone, `octomind config --validate` reports them as unknown and exits 1. For a user-triggered stage, write a `[[commands]]` entry. For model-triggered delegation, give the caller the orchestration `tap` tool and use a tap-defined role (see [Taps](taps.md)). Multi-step pipelines belong to `octomind workflow`.
 
 ## Prompt templates (`[[prompts]]`, sent with `/prompt`)
 

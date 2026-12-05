@@ -4,6 +4,7 @@
 
 claim | source | verbatim quote
 
+Delegation uses a tap agent or a session-private variant, not a local role | [Tap delegation contract](taps.md#tap-delegation-contract) | “Only tap-defined roles can be delegated to; direct CLI local roles preserved.”
 Config directory is the config file's parent | S/config/loading.rs:355-364 | "// Get the config directory (config file's parent)."
 OCTOMIND_CONFIG_PATH selects the config path | S/config/loading.rs:347-348 | "// Check for custom config path from environment variable"
 Every `*.toml` in the directory is merged | D/usage/03-configuration.md:194-199 | "`config.toml` loads first."

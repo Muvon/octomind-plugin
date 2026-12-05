@@ -1,6 +1,6 @@
 # Evidence for references/mcp-servers.md
 
-`D` = `doc/` and `S` = `src/` in https://github.com/muvon/octomind (branch `master`); line numbers as of 2026-11-08, Octomind 0.70.0. `T` = `config-templates/`. `V` = verified by running `octomind config --validate` / `--show` with a throwaway `OCTOMIND_DATA_DIR`.
+`D` = `doc/` and `S` = `src/` in https://github.com/muvon/octomind (branch `master`); line numbers as of 2026-11-08, Octomind 0.70.0. `T` = `config-templates/`. `V` = verified by running `octomind config --validate` / `--show` with a throwaway `OCTOMIND_DATA_DIR`. Rows about `auto_bind` and tags were checked on 2026-11-28 against the working tree of the release that follows 0.74.0; they cite sections and functions, not line numbers.
 
 claim | source | verbatim quote
 
@@ -20,7 +20,10 @@ Server types builtin/http/stdio | S/config/mcp.rs:24-26,48-51 | "#[serde(tag = \
 Common fields name, type, timeout_seconds, tools required | D/reference/03-config-reference.md:285-288 | "| `timeout_seconds` | u64 | yes |"
 Empty tools = all, wildcards | D/reference/03-config-reference.md:288 | "Tool filter. Empty = all tools. Supports wildcards such as `\"github_*\"`."
 Timeout range 1-3600 | D/reference/03-config-reference.md:310 | "Timeouts must be 1–3600 seconds."
-auto_bind optional exact tags | D/reference/03-config-reference.md:289 | "Exact role/tag strings to auto-include this server for; `developer` does not match `developer:general`."
+auto_bind optional exact tags | D/reference/03-config-reference.md (section `[[mcp.servers]]`, field `auto_bind`) | "Exact role names to auto-include this server for."
+`auto_bind` matches the tag exactly; a variant needs its own entry | S/config/mcp.rs, `auto_binds_to` | ".map(|roles| roles.iter().any(|r| r == role_name))"
+Example binds `developer` | D/usage/03-configuration.md (section MCP Servers) | "auto_bind = [\"developer\"]" ; "`auto_bind` matches exact role names."
+auto_bind stays exact-match only | D/reference/03-config-reference.md:894 | "Main-config MCP `auto_bind` remains exact-match only."
 stdio fields command, args, env, cwd | S/config/mcp.rs:50-66 | "command: String,"
 stdio args required, [] for none | D/reference/03-config-reference.md:305 | "Command arguments; use `[]` when none"
 stdio missing args fails validation | V | "Failed to parse TOML configuration: missing field `args`"
@@ -47,7 +50,7 @@ auto_bind servers matched by exact role | S/config/mcp.rs:464 | "if server_confi
 auto_bind adds name:* to non-empty allowed_tools | S/config/merge.rs:94,114 | "let wildcard = format!(\"{}:*\", name);"
 auto_bind adds server_refs entry | S/config/merge.rs:93 | "1. add auto-bind names to server_refs"
 Role snippet validates | V | "Configuration is valid."
-Starting a role by name | D/usage/03-configuration.md:180 | "octomind run developer:general"
+Starting a role by name | D/usage/03-configuration.md (section MCP Servers) | "octomind run developer"
 Verify with /mcp list, full, health | D/usage/07-mcp-tools.md:597-605 | "/mcp list"
 /mcp health reconnects/restarts | D/usage/07-mcp-tools.md:591-593 | "a dead stdio server is restarted"
 config --validate flag exists | V | "--validate\n          Validate configuration without making changes"
@@ -70,14 +73,13 @@ list shows persisted marker | S/mcp/runtime/dynamic.rs:735 | "let persisted = if
 /mcp human command subcommands | D/use-cases/06-dynamic-mcp-servers.md:235-236 | "only `info` (the default), `list`, `full`, `health`, `dump`, and `validate`"
 
 ## Built-ins and capabilities
-Four builtin servers | D/usage/07-mcp-tools.md:24 | "Octomind ships four builtin MCP servers (`core`, `orchestration`, `runtime`, `agent`)"
-Template declares them as builtin | T/default.toml:362-384 | "type = \"builtin\""
+Builtin servers after removal: core, orchestration, runtime | T/default.toml (`[[mcp.servers]]`); [Tap delegation contract](taps.md#tap-delegation-contract) | The 2026-11-28 contract removes the builtin agent server.
+Template declares them as builtin | T/default.toml:364-386 | "type = \"builtin\""
 orchestration tools | D/reference/03-config-reference.md:275 | "`tap`, `schedule`, `monitor`"
-runtime tools | D/reference/03-config-reference.md:276 | "`mcp`, `agent`, `skill`, `capability`"
-agent server tools | D/reference/03-config-reference.md:277 | "`agent_<name>` per `[[agents]]` entry"
+Remaining runtime tools | S/mcp/runtime/mod.rs, `get_all_functions`; [Tap delegation contract](taps.md#tap-delegation-contract) | `get_mcp_tool_function`, `get_skill_function`, `get_capability_function` remain; the contract removes `runtime:agent`.
 Filesystem is external | D/usage/07-mcp-tools.md:35-36 | "Filesystem tools come from external servers such as `octofs`; they are not implemented by Octomind."
 [capabilities] maps capability to provider | D/reference/03-config-reference.md:173 | "Map of capability name to provider override."
-Example codesearch = "octocode" | T/default.toml:133 | "Example: codesearch = \"octocode\" → uses capabilities/codesearch/octocode.toml"
+Example codesearch = "octocode" | T/default.toml:134 | "Example: codesearch = \"octocode\" → uses capabilities/codesearch/octocode.toml"
 Capability snippet validates | V | "Configuration is valid."
 Capability bundles shipped by taps | D/usage/07-mcp-tools.md:489-490 | "Capabilities are TOML-defined groups of MCP servers and tool filters distributed via taps"
 capability tool actions | D/usage/07-mcp-tools.md:496 | "`\"list\"`, `\"discover\"`, `\"enable\"`, `\"disable\"`"

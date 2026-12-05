@@ -2,7 +2,7 @@
 
 Lets the user define their own agent role (system prompt, model settings, tool grants), pin a model to a tap agent, and use prompt placeholders.
 
-A role is a `[[roles]]` entry in config, addressed by a plain name such as `assistant`. A tap agent is a manifest published in a tap, addressed by a `category:variant` tag such as `developer:general`. Any tag containing `:` is resolved through the tap system, not through `[[roles]]`.
+A role is a `[[roles]]` entry in config, addressed by a plain name such as `assistant`. A tap agent is a manifest published in a tap, addressed by a tag: `<namespace>` for the base agent of a namespace (`developer`) or `<namespace>:<variant>` for a variant in a private tap (`acme:reviewer`). For a direct CLI invocation, a name with no matching role is looked up in the taps. Delegation through `tap` resolves only tap-defined roles; a local `[[roles]]` entry cannot be its target.
 
 Config lives in `<data-dir>/config/`. The default data dir is `~/.local/share/octomind`. Put new snippets in a sibling file such as `<data-dir>/config/roles.toml`. Do not rewrite `config.toml`.
 
@@ -36,10 +36,9 @@ How it activates: config is read when octomind starts, so start a new session. T
 How to verify: `octomind config --validate`, then `octomind run helper` and `/mcp list` to see the tools the role really has.
 
 Pitfalls:
-- Use a plain name. A local role named like a tap tag (`developer:general`) can block tap resolution.
+- A local role named like a tap agent (`developer`) is what `octomind run developer` starts, instead of the tap agent.
 - Two same-named entries across files: the last whole entry wins, it is not a field patch. Repeat every required field. This is also how to replace a shipped role (`assistant`, `task_refiner`, `task_researcher`, `reduce`): redefine it in a later file.
-- An unknown plain role name is rejected with `Role '<name>' not found. Available roles: ...`.
-- A tap manifest role with the same name as a config role is skipped; the config role wins.
+- An unknown plain role name is rejected with `Role '<name>' not found. Available roles: ...`, unless the name is a tap agent.
 - Empty `server_refs` does not mean no tools: `auto_bind` servers, interactive `schedule` and `monitor`, automatic capabilities and project `.agents/tools/` can still add tools.
 
 ## Role model profile (`[roles.model]`)
@@ -68,16 +67,16 @@ Where it goes: `<data-dir>/config/taps-models.toml`.
 
 ```toml
 [taps]
-"developer:general" = "openai:gpt-5.6-luna"
+"developer" = "openai:gpt-5.6-luna"
 ```
 
-Required fields and allowed values: keys are exact tap tags, values are `provider:model`. It changes only the model name; other parameters come from `[model]`.
+Required fields and allowed values: keys are a tag or a namespace, values are `provider:model`. A namespace key applies to the base agent and every variant without a key of its own; an exact tag wins over it. It changes only the model name; other parameters come from `[model]`.
 
 How it activates: resolving the tag at `octomind run <tag>` (new session).
 
 How to verify: `octomind config --validate`.
 
-Pitfalls: it applies only to tags with `:`. A plain role ignores it. A model set in the agent role's own `[roles.model]` beats it.
+Pitfalls: it applies only to tap agents (a tag, or its namespace). A plain role ignores it. A model set in the agent role's own `[roles.model]` beats it.
 
 ## Placeholders
 

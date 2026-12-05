@@ -63,18 +63,18 @@ max_transitions = 12
 
 [[steps]]
 name = "implement"
-role = "developer:general"
+role = "developer"
 prompt = "Implement:\n{{input}}"
 
 [[steps]]
 name = "review"
-role = "developer:general"
+role = "developer"
 session = "continue"
 prompt = "Review. Reply PASS when complete."
 
 [[steps]]
 name = "fix"
-role = "developer:general"
+role = "developer"
 session = "continue"
 prompt = "Apply this review:\n{{review}}"
 
@@ -116,9 +116,9 @@ Pitfalls:
 
 Where it goes: `workflows/<name>.toml` inside a tap repository (see taps.md). It is listed by `octomind workflow` (no argument) and run by bare name: `echo "task" | octomind workflow <name>`.
 
-Minimal valid example: the sequential example above, with `role` changed to a tap agent tag such as `developer:general`.
+Minimal valid example: the sequential example above, with `role` changed to a tap agent tag such as `developer`.
 
-Required fields and allowed values: same as a local file, with one extra rule. Every step `role` must be a public tap role, a `category:variant` tag that the installed taps provide. A local `[[roles]]` name such as `assistant` is rejected for tap workflows.
+Required fields and allowed values: same as a local file, with one extra rule. Every step `role` must be a public tap role, a tag (`<namespace>` or `<namespace>:<variant>`) that the installed taps provide. A local `[[roles]]` name such as `assistant` is rejected for tap workflows.
 
 How it activates: the argument is treated as a path if it contains `/` or `\` or ends in `.toml`, or if such a file exists; otherwise as a tap workflow name. Taps are searched in order and the first match wins; the built-in default tap is last. Inside a session, `/workflow` lists tap workflows and `/workflow <name> <input>` runs one. Local file paths work only from the command line.
 

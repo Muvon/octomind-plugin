@@ -23,12 +23,12 @@ Required fields and allowed values:
 - `command`: path to one executable. No arguments, no shell string.
 - `match` (optional): regex on the user message.
 - `when` (optional): `"first"` (first message only) or `"any"`.
-- `roles` (optional): list; `"developer:general"` matches exactly, `"developer"` matches the whole domain. `"developer:*"` is not a glob.
+- `roles` (optional): list; `"acme:reviewer"` matches that variant only, `"developer"` matches the base agent `developer` and every variant of its namespace. `"developer:*"` is not a glob.
 
 How it activates: rules load at session start, so start a new session after any edit. The pipe runs on each user message that passes `roles`, then `when`, then `match`. At most one pipe may match a message; two matches stop the message with an error. Exit 0 replaces the message with stdout (used as is, not trimmed). Any non-zero exit, a 300 second timeout, or a spawn failure stops the message; stderr is shown in the error. Environment variables set: `OCTOMIND_ROLE`, `OCTOMIND_WORKDIR`, `OCTOMIND_SCRIPT_DIR`, `PIPE_NAME`, `PIPE_RUN_COUNT`, `SESSION_MESSAGE_COUNT`.
 How to verify:
 - Script alone: `printf 'hi' | ./scripts/prepare-input.sh`
-- In Octomind (sends a prompt): `printf '%s\n' 'Explain the project rule added to this request.' | octomind run developer:general --format jsonl`
+- In Octomind (sends a prompt): `printf '%s\n' 'Explain the project rule added to this request.' | octomind run developer --format jsonl`
 
 Pitfalls:
 - A catch-all pipe plus any other pipe that matches the same message blocks every such message. Narrow with `match`, `when`, or `roles`.
@@ -112,7 +112,7 @@ Required fields and allowed values:
 
 How it activates: new session after an edit. At the end of every assistant turn, validators are tried in file order: `roles`, then `when`, then `match`. With no filters it runs every turn. A validator that passes spawns its script and its history position advances at once, even if the script fails or times out. The script gets JSON on stdin: `validator`, `role`, `assistant_text`, `triggered_by`. Non-zero exit with non-empty trimmed stdout queues `<validation validator="name">stdout</validation>` for the model. Timeout is 300 seconds. There is no retry cap, and `[skills].auto_validation` does not affect it.
 How to verify:
-- Script alone: `printf '%s' '{"validator":"test-after-edit","role":"developer:general","assistant_text":"done","triggered_by":[]}' | .agents/validators/remind-tests.sh; echo $?`. In a session, pipe `octomind run <role> --format jsonl` through `jq 'select(.type == "injected" and .source_kind == "guardrail_validator")'`.
+- Script alone: `printf '%s' '{"validator":"test-after-edit","role":"developer","assistant_text":"done","triggered_by":[]}' | .agents/validators/remind-tests.sh; echo $?`. In a session, pipe `octomind run <role> --format jsonl` through `jq 'select(.type == "injected" and .source_kind == "guardrail_validator")'`.
 
 Pitfalls:
 - A script that keeps printing feedback after the issue is fixed nags every turn. Make it exit 0 once satisfied.

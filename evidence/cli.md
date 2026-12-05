@@ -1,6 +1,6 @@
 # Evidence for skills/cli/SKILL.md
 
-`D` = `doc/` and `S` = `src/` in https://github.com/muvon/octomind (branch `master`); line numbers re-checked on 2026-11-08 against Octomind 0.70.0. Rows whose quote wraps across lines keep their 2026-10-27 line numbers and may be a few lines off.
+`D` = `doc/` and `S` = `src/` in https://github.com/muvon/octomind (branch `master`); line numbers re-checked on 2026-11-08 against Octomind 0.70.0, except the rows on agent tags, namespaces, variants and the manifest cache, which were checked on 2026-11-28 against the working tree of the release that follows 0.74.0. Rows whose quote wraps across lines keep their 2026-10-27 line numbers and may be a few lines off.
 Docs branch: `master` (raw files resolve at https://raw.githubusercontent.com/muvon/octomind/master/doc/..., HTTP 200 on 2026-10-27).
 
 claim | source | verbatim quote
@@ -18,12 +18,13 @@ Network needed (tap fetch, provider) | D/usage/02-quickstart.md:133 | "Tap resol
 Unix installer URL, installs to ~/.local/bin | D/usage/01-installation.md:11,14-15 | "curl -fsSL https://octomind.run/install.sh | bash" ; "installs `octomind` in `~/.local/bin` by default"
 Windows installer command | D/usage/01-installation.md:21 | "irm https://raw.githubusercontent.com/muvon/octomind/master/install.ps1 | iex"
 Homebrew command | D/usage/01-installation.md:86 | "brew install muvon/tap/octomind"
-cargo install, needs Rust 1.95+ | D/usage/01-installation.md:132,135 | "cargo install octomind" ; "requires Rust 1.95 or newer"
+cargo install, needs Rust 1.95+ | D/usage/01-installation.md:151,154 | "cargo install octomind" ; "requires Rust 1.95 or newer"
 Scoop commands | D/usage/01-installation.md:95 | "scoop bucket add muvon https://github.com/Muvon/scoop-bucket"
-Verify with --version and config --show | D/usage/01-installation.md:207 | "octomind --version" / "octomind config --show"
-PATH fix | D/usage/01-installation.md:216 | "export PATH=\"$HOME/.local/bin:$PATH\""
-Pin a release with --version | D/usage/01-installation.md:162 | "curl -fsSL https://octomind.run/install.sh | bash -s -- --version \"$OCTOMIND_VERSION\""
+Verify with --version and config --show | D/usage/01-installation.md:230 | "octomind --version" / "octomind config --show"
+PATH fix | D/usage/01-installation.md:239 | "export PATH=\"$HOME/.local/bin:$PATH\""
+Pin a release with --version | D/usage/01-installation.md:185 | "curl -fsSL https://octomind.run/install.sh | bash -s -- --version \"$OCTOMIND_VERSION\""
 OCTOMIND_INSTALL_DIR chooses destination | D/usage/01-installation.md:69 | "Set `OCTOMIND_INSTALL_DIR` to choose another destination:"
+Headless and server builds: archive names, no interactive session, cargo features | D/usage/01-installation.md:141-142,160-161 | "`octomind-headless-<version>-<target>`" ; "`octomind-server-<version>-<target>`" ; "cargo install octomind --no-default-features"
 
 ## Model access
 login is browser device flow, stores OCTOHUB_API_KEY in <data-dir>/config/.env | D/usage/04-providers.md:15-16 | "`octomind login` starts a device-authorization flow, displays a short code, and opens a browser approval page."
@@ -69,26 +70,31 @@ Mutating flags apply changes then save | D/reference/01-cli-reference.md:126 | "
 Stray *.toml in config dir merged | D/troubleshooting/01-common-issues.md:146 | "A stray `.toml` backup can therefore change the loaded settings."
 
 ## Model settings
-default = "assistant:concierge" is tag for bare run | D/reference/03-config-reference.md:72 | "Default tag for bare `run`, `acp`, and `server`."
+Root `default` is the agent for bare run; shipped value is `assistant` | D/reference/03-config-reference.md:72 | "| `default` | string | `\"assistant\"` | Default agent for bare `run`, `acp`, and `server`."
+Shipped config template sets `default = "assistant"` | config-templates/default.toml:28 | "default = \"assistant\""
 [model] fields and defaults | D/reference/03-config-reference.md:137-145 | "| `reasoning_effort` | enum | `\"medium\"` | `\"none\"`, `\"low\"`, `\"medium\"`, `\"high\"`, `\"xhigh\"`, or `\"max\"`." (max_tokens 32768, temperature 0.3, top_p 0.7, top_k 20, max_retries 1, request_timeout_seconds 300)
-request_timeout_seconds, stream_timeout_seconds, request_transport | config-templates/default.toml:124-129 | "# Total deadline for one HTTP or WebSocket request attempt; 0 disables it." ; "# SSE/WebSocket response inactivity limit; 0 disables it." ; "# Persistent WebSocket for octohub/chatgpt requests (\"http\" opts out); other providers ignore it."
+request_timeout_seconds, stream_timeout_seconds, request_transport | config-templates/default.toml:125-129 | "# Total deadline for one HTTP or WebSocket request attempt; 0 disables it." ; "# SSE/WebSocket response inactivity limit; 0 disables it." ; "# Persistent WebSocket for octohub/chatgpt requests (\"http\" opts out); other providers ignore it."
 Telemetry off switches | D/reference/04-environment-variables.md:236 | "turn it off with `DO_NOT_TRACK=1`, `OCTOMIND_TELEMETRY=0`, or `telemetry = false` in the config."
 
 ## Tags and taps
-Tag semantics (role name / category:variant / omitted) | D/reference/01-cli-reference.md:58-60 | "A **role name** (e.g. `assistant`) — matched against `[[roles]]` in your config." ; "Omitted — uses the `default` tag from config."
-`run` positional is tag not message | D/usage/02-quickstart.md:108-109 | "The positional argument is the agent tag, so pipe the prompt through stdin"
-Shipped roles | D/usage/06-roles.md:28-31 | "Config role | `assistant`" / "`task_refiner`" / "`task_researcher`" / "`reduce`"
-octomind complete run lists installed/cached tap tags and configured roles, not every tap agent | D/reference/01-cli-reference.md:524 | "`complete` reads cached tap data" ; "`run` lists agent tags and configured roles"
-Unknown plain role names rejected | D/usage/06-roles.md:335 | "> **Unknown plain role names are rejected.**"
-Local role must not share tap tag name | D/usage/06-roles.md:331-333 | "Use a unique plain name for a local customization; a local `developer`"
+Argument semantics (role name / tap agent name / variant / omitted) | D/reference/01-cli-reference.md:57-59 | "A **role name** — matched against `[[roles]]` in your config. A role with the same name as a tap agent takes priority over the tap agent." ; "A **tap agent name** (e.g. `developer`)" ; "A **variant** `<namespace>:<variant>` (e.g. `acme:reviewer`)" ; "`<namespace>:default` is the base agent `<namespace>`."
+`run` positional is tag not message | D/usage/02-quickstart.md:119-120 | "The positional" / "argument is the agent tag,"
+Shipped roles | D/usage/06-roles.md:28-30 | "Config role | `task_refiner`" / "`task_researcher`" / "`reduce`"
+With no argument, `run` uses `default`, which is `assistant` | D/usage/05-sessions.md:26 | "With no argument, `octomind run` uses the configured `default`, which is `assistant`."
+Direct CLI lookup prefers a same-named local role | D/usage/06-roles.md | "A local role with the same name as a tap agent takes priority."
+Tap-only delegation, retired interfaces and session-private create/run lifecycle, persist without approval, unpersist | [Tap delegation contract](customize/taps.md#tap-delegation-contract) | Revised 2026-11-28 contract; CLI lookup above is unchanged.
+Unknown plain role names rejected, unless the name is a tap agent | D/usage/06-roles.md:306-308 | "> **Unknown plain role names are rejected.**" ; "unless the name is a tap agent such as `developer`"
+Specialties are skills of a namespace, a variant is the exception; `OCTOMIND_SKILLS` preloads | D/integration/04-tap-system.md:175-205 | "A specialty inside the field (a procedure, a format, a" ; "jurisdiction, a platform) is a skill of the agent's namespace." ; "`OCTOMIND_SKILLS=a,b octomind run <name>` preloads it"
+Built-in tap and its revision come from `[registry] tap` and `ref` | D/reference/03-config-reference.md | "| `tap` | string | none; required, the template sets `\"muvon/tap\"` |" ; "| `ref` | string | none; required, set by the config template |" ; S/config/registry.rs:18-19 "Every field is required: `config-templates/default.toml` is the only place that holds a"
+`acp` accepts `--readonly` | D/reference/01-cli-reference.md | "| `--readonly` | | Offer and run only tools whose MCP `readOnlyHint` annotation is true"
 tap list/add/local symlink | D/reference/01-cli-reference.md:315 | "octomind tap" / "octomind tap myorg/my-tap" / "octomind tap myorg/my-tap /path/to/local/tap"
 tap myorg/x clones octomind-x repo | D/troubleshooting/01-common-issues.md:270 | "octomind tap myorg/my-agents     # clones github.com/myorg/octomind-my-agents"
 untap | D/reference/01-cli-reference.md:371 | "octomind untap myorg/my-tap"
-muvon/tap always present, last, cannot be added/removed | D/integration/04-tap-system.md:69-70 | "always present as the **last-priority fallback**" ; "cannot be added (`tap muvon/tap` is rejected) or removed"
-First-listed tap wins | D/integration/04-tap-system.md:79-80 | "the **first-listed tap wins**"
+muvon/tap always present, last, cannot be added/removed | D/integration/04-tap-system.md:70-71 | "always present as the **last-priority fallback**" ; "cannot be added (`tap muvon/tap` is rejected) or removed"
+First-listed tap wins | D/integration/04-tap-system.md:80 | "the **first-listed tap wins**"
 First use fetches manifest and deps | D/usage/02-quickstart.md:32 | "The first use of a tap agent fetches its manifest and dependencies, so it requires network access."
-Manifest cache can hide edits; cache path | D/integration/04-tap-system.md:551-553,511 | "so an edit can remain hidden until expiry and a successful background" ; "rm -f \"${OCTOMIND_DATA_DIR:-$HOME/.local/share/octomind}/agents/developer/general.toml\""
-{{ENV:KEY}} unset prompts, appends to ./.env | D/integration/04-tap-system.md:210-212 | "otherwise the user is prompted and the value is appended to `./.env` in the current directory"
+Manifest cache can hide edits; cache path | D/integration/04-tap-system.md:585-590,627 | "To force a synchronous read for one locally edited" ; "rm -f \"${OCTOMIND_DATA_DIR:-$HOME/.local/share/octomind}\"/agents/developer.*.toml" ; "agents/<tag>.<source>.toml"
+{{ENV:KEY}} unset prompts, appends to ./.env | D/integration/04-tap-system.md:221-222 | "otherwise the user is prompted and the value is appended to `./.env` in the current directory"
 /role can overwrite /model | D/usage/06-roles.md:320-321 | "The profile application can replace an earlier `/model` or `/effort` choice"
 
 ## MCP
@@ -97,7 +103,7 @@ MCP elicitation declined in piped / --format runs | D/usage/07-mcp-tools.md:107-
 
 ## Running
 Bare octomind = run | D/usage/01-installation.md:47 | "Running `octomind` without a subcommand starts the same interactive session as `octomind run`."
-Piped one-shot plain / jsonl | D/usage/02-quickstart.md:112-116 | "echo \"Explain the authentication module\" | \\ octomind run developer:general --format plain"
+Piped one-shot plain / jsonl | D/usage/02-quickstart.md:123-124 | "echo \"Explain the authentication module\" | \\" ; "  octomind run developer --format plain"
 jq filter on assistant events | D/usage/11-structured-output.md:77-78 | "| jq -r 'select(.type == \"assistant\") | .content'"
 --name creates or resumes | D/reference/01-cli-reference.md:212 | "Create a named session, or resume it if it already exists."
 --resume-recent | D/reference/01-cli-reference.md:214 | "Resume the most recent session for the current directory"
@@ -159,7 +165,7 @@ configure needs a terminal on stdin and stdout | S/commands/configure.rs:69-70 |
 login writes hub key to .env and session to auth.json | S/account.rs:358-362 | "Persist a confirmed login: hub key into the user-scope `.env`, panel session"
 /model is session-only | S/session/chat/session/commands/model.rs:53 | "// The selection belongs to this session, not the shared configuration."
 Runtime persist writes mcp-<name>.toml | S/mcp/runtime/dynamic.rs:524 | "Writes `<config_dir>/mcp-<name>.toml` with `[[mcp.servers]]` format"
-Taps stored in data dir taps.toml | S/agent/taps.rs:131 | "Ok(crate::directories::get_octomind_data_dir()?.join(\"taps.toml\"))"
+Taps stored in data dir taps.toml | S/agent/taps.rs:141 | "Ok(crate::directories::get_octomind_data_dir()?.join(\"taps.toml\"))"
 
 ## Other commands
 evaluate input, -m and [decision].model | S/commands/evaluate.rs:31-39,54-56 | "JSON request file: `{\"state\": ..., \"questions\": {\"id\": {\"type\": \"noul\", \"instructions\": \"...\"}}}`." ; "decision.model is absent or empty; pass --model"

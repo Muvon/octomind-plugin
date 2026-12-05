@@ -7,7 +7,8 @@ Lets a project or user give Octomind sessions reusable instructions that load by
 Where it goes, one directory per skill, directory name equal to the `name` field:
 - `<workdir>/.agents/skills/<name>/SKILL.md` for one project.
 - `~/.config/agents/skills/<name>/SKILL.md` for the user.
-- `<tap>/skills/<name>/SKILL.md` inside a registered tap (needed if the skill has a `validate` script).
+- `<tap>/skills/<name>/SKILL.md` inside a registered tap (a shared skill, bound to namespaces by `domains:`; needed if the skill has a `validate` script).
+- `<tap>/agents/<namespace>/skills/<name>/SKILL.md` (an owned skill: it applies to the base agent and every variant of that namespace and needs no `domains:` line).
 - Skills under an Octomind plugin (`plugins/<plugin>/skills/<name>/`) can be listed and loaded by hand but are not in the automatic pool.
 
 When two skills share a `name`, the first found wins: taps, then project, then user, then plugins, then machine-generated skills.
@@ -26,7 +27,7 @@ Required fields and allowed values: the file must start with `---` and close the
 
 How it activates: without `domains` and `rules` a skill is manual only (see the sections below). Start a new session after adding or renaming a skill; the automatic pool is built at session start. Manual loading reads the disk each time.
 
-How to verify: there is no lint command. Run `octomind run developer:general`, then `/skill` (lists skills, active first) or `/skill *project*` (filter). Toggle with `/skill project-review`. Type `/loglevel debug` before a request to log why automatic activation skipped it.
+How to verify: there is no lint command. Run `octomind run developer`, then `/skill` (lists skills, active first) or `/skill *project*` (filter). Toggle with `/skill project-review`. Type `/loglevel debug` before a request to log why automatic activation skipped it.
 
 Pitfalls:
 - `name` different from the directory name: listed, but `/skill <name>`, `OCTOMIND_SKILLS`, and auto-activation cannot find it.
@@ -47,11 +48,11 @@ rules:
 
 Required fields and allowed values:
 - Both a matching `domains` and a non-empty `rules` list are needed. A skill with no `domains`, or none matching the session's domain, never enters the automatic pool.
-- A role's domain is the part of its tag before the first `:`. `developer:general` has domain `developer`; a role named `assistant` has domain `assistant`. `domains: "*"` matches every domain. Several domains are space-separated or `[a, b]`.
+- A role's domain is the namespace: the part of its tag before the first `:`. `developer:acme` has domain `developer`; a role named `assistant` has domain `assistant`. `domains: "*"` matches every domain. Several domains are space-separated or `[a, b]`.
 - `rules:` must be a line by itself, followed by indented `- ` lines. Each line is an alternative (OR). Checks on one line are all required (AND).
 - Checks: `file(glob)`, `content(word)` (whole word, case-insensitive, on the user message), `grep(pattern)` or `grep(pattern, glob)`, `env(VAR)` or `env(VAR=value)`, `match(regex)` (on the user message), `bin(name)`, `session(text)`, `workdir(text)`, `semantic(phrase)` or `semantic(phrase, threshold)`.
 
-How it activates: checked on each new user message in the session. Messages under 8 non-whitespace characters never activate anything, and `<tag>…</tag>` blocks in the message are ignored. Skills already active are skipped. `[skills].auto_activation` must be true. Semantic-only matches fire only if the top skill beats the runner-up by a margin, and need the local embedding model; the default threshold in code is 0.65.
+How it activates: checked on each new user message in the session. Messages under 8 non-whitespace characters never activate anything, and `<tag>…</tag>` blocks in the message are ignored. Skills already active are skipped. `[skills].auto_activation` must be true. Semantic-only matches fire only if the top skill beats the runner-up by a margin, and need the local embedding model; the default threshold in code is 0.68.
 
 How to verify: start a new session, send a request containing the trigger word and at least 8 characters, then run `/skill`; the skill should be listed as active.
 
@@ -76,7 +77,7 @@ Required fields and allowed values: it receives the literal first argument `assi
 
 How it activates: runs at the end of a turn for active skills, only when `[skills].auto_validation = true`. After `max_retries` failures in a row for one skill it stops running until a new session starts; `max_retries = 0` removes the cap. It is killed after `validation_timeout` seconds (0 means one hour). Timeouts and spawn errors are only debug-logged.
 
-How to verify: `printf 'text' | <tap>/skills/<name>/validate assistant; echo $?`. Then register the tap, set `auto_validation = true`, and start `OCTOMIND_SKILLS=<name> octomind run developer:general`.
+How to verify: `printf 'text' | <tap>/skills/<name>/validate assistant; echo $?`. Then register the tap, set `auto_validation = true`, and start `OCTOMIND_SKILLS=<name> octomind run developer`.
 
 Pitfalls:
 - The script must be executable (`chmod +x`).
@@ -93,7 +94,7 @@ Where it goes: an environment variable set before starting the session, and slas
 Minimal valid example:
 
 ```bash
-OCTOMIND_SKILLS=project-review,customer-domain octomind run developer:general
+OCTOMIND_SKILLS=project-review,customer-domain octomind run developer
 ```
 
 Required fields and allowed values: comma-separated exact skill names, looked up in taps, project and user skill directories, and plugins. No globs or aliases. Unknown names print a warning and are skipped. Rules are not evaluated for these skills, and `domains` is not needed.

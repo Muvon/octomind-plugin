@@ -1,6 +1,6 @@
 # Evidence for references/commands-layers-agents.md
 
-`D` = `doc/` and `S` = `src/` in /Users/dk/Work/dev/muvon/octomind (Octomind 0.70.0, commit 25f9ae4e); line numbers as of 2026-11-08.
+`D` = `doc/` and `S` = `src/` in /Users/dk/Work/dev/muvon/octomind (Octomind 0.70.0, commit 25f9ae4e); line numbers as of 2026-11-08. Rows about domain leads, `tap init` and renamed tags were checked on 2026-11-10 against the working tree of the release that follows 0.70.0.
 `T` = run against the installed `octomind` 0.70.0 with a throwaway `OCTOMIND_DATA_DIR`; each example in the reference was added as a sibling `.toml` in `config/` and `octomind config --validate` printed "Configuration is valid." Nothing that sends a prompt was run, so session behaviour is from docs and code only.
 
 claim | source | verbatim quote
@@ -15,12 +15,10 @@ Configs load at session start; start a new session | D/usage/10-commands-and-lay
 ## Commands
 `name`, `description`, `command` have no default | S/session/layers/layer_trait.rs:165-167 | "pub name: String," / "pub description: String," / "pub command: String,"
 `input_mode`, `output_mode`, `output_role` are required | D/usage/10-commands-and-layers.md:53-54 | "`input_mode`, `output_mode`, and `output_role` are **all mandatory** — they have no serde defaults, so omitting any of"
-Missing `description` is a load error (agents, same check applies) | T | "Failed to parse TOML configuration: missing field `description`\n    in `agents`"
 `workdir` is optional | S/session/layers/layer_trait.rs:168-169 | "#[serde(default = \"default_workdir\")]"
 `command` is split on spaces, no shell | D/usage/10-commands-and-layers.md:90 | "The `command` field is split on whitespace into an executable and arguments; it is not evaluated by a shell."
 Same split in code | S/session/layers/processor.rs:59 | "let mut parts = self.config.command.split_whitespace();"
-`octomind acp` takes a role name or tap tag | S/commands/acp.rs:20 | "/// Agent tag (e.g. `developer:general`) or role name (e.g. `assistant`)."
-A `[[roles]]` entry is not created automatically | D/usage/10-commands-and-layers.md:278-279 | "`[[agents]]` name or `[[layers]]` name does not define a matching `[[roles]]` entry automatically."
+`octomind acp` takes a role name or a tap tag | S/commands/acp.rs (`TAG` argument doc) | "/// Agent tag (e.g. `developer` or `developer:rust`): a tap agent, or a role defined in your config, which wins over a tap agent of the same name."
 `input_mode` values | S/session/layers/layer_trait.rs:55 | "\"Unknown input mode: '{}'. Valid options: last, all, summary\""
 Bad input mode is rejected at load | T | "Unknown input mode: 'foo'. Valid options: last, all, summary\n    in `commands.input_mode`"
 `last`: last assistant reply plus typed text | D/usage/10-commands-and-layers.md:62 | "Explicit input plus the last assistant response; with empty input, the last assistant response or last genuine user task"
@@ -59,33 +57,9 @@ Layer runner is built only for `/run` | S/session/chat/command_executor.rs:83 | 
 Comment: layers handled by workflows | S/config/merge.rs:133 | "// Role-specific layers are now managed by workflows"
 Pipelines use `octomind workflow` | D/reference/03-config-reference.md:405 | "> **Multi-step AI workflows** are no longer defined in this config. Use the external CLI: `octomind workflow <file.toml>`"
 
-## Agents
-Fields are `name`, `description`, `command`, `workdir` only | S/config/agents.rs:28-43 | "pub struct AgentConfig {" / "pub workdir: String,"
-`workdir` optional | S/config/agents.rs:41 | "#[serde(default = \"default_workdir\")]"
-Tool is named `agent_<name>` | S/mcp/agent/functions.rs:90 | "name: format!(\"agent_{}\", agent_config.name),"
-Arguments `task` (required), `async` (default false) | S/mcp/agent/functions.rs:116-119 | "\"default\": false" / "\"required\": [\"task\"]"
-Agent has no memory of the conversation | S/mcp/agent/functions.rs:111 | "The agent starts with ZERO context — it sees ONLY this text, none of your conversation or findings."
-Async result returns as a user message | D/usage/10-commands-and-layers.md:217-218 | "`async: true` returns immediately. The result is injected into the conversation as a user message when complete,"
-Async marker text | D/usage/10-commands-and-layers.md:218 | "prefixed `[Async agent '<name>' completed]` (or `[Async agent '<name>' failed]` on error)."
-Async job cap = CPU count | D/usage/10-commands-and-layers.md:226 | "Max concurrent async jobs is fixed at the machine's CPU core count (fallback `4` if it can't be detected); it is not"
-Parent role needs the `agent` server | D/usage/10-commands-and-layers.md:168 | "Enable the `agent` server for the parent role. For example, a minimal parent role is:"
-`agent` server serves config agents | S/mcp/mod.rs:493-494 | "\"agent\" => {" / "let fns = agent::get_all_functions(config);"
-Example parent role grant | D/usage/10-commands-and-layers.md:177-178 | "server_refs = [\"agent\"]" / "allowed_tools = [\"agent:*\"]"
-Start the delegating role by name | D/usage/10-commands-and-layers.md:182 | "octomind run delegator"
-Dynamic agent tool lives on the `runtime` server | S/mcp/runtime/mod.rs:48 | "crate::mcp::runtime::dynamic_agents::get_agent_tool_function(),"
-`runtime` server purpose | D/usage/07-mcp-tools.md:31 | "Harness reconfiguration: register MCP servers, manage dynamic agents, load skills, capability"
-Template `assistant` role includes `runtime` | config-templates/default.toml:188 | "server_refs = [\"core\", \"orchestration\", \"runtime\", \"filesystem\", \"agent\"]"
-Dynamic `add`: `name`, `system` required | S/mcp/runtime/dynamic_agents.rs:99-105 | "anyhow::bail!(\"Agent name is required\");" / "anyhow::bail!(\"Agent system prompt is required\");"
-Optional add fields | D/usage/07-mcp-tools.md:427-434 | "`description` | string, optional | Tool description; defaults to empty" ... "`workdir` | string, optional | Working directory; defaults to `\".\"`"
-`add` does not enable; `enable` makes `agent_<name>`; other actions | S/mcp/runtime/dynamic_agents.rs:391 | "add: register a new agent config (does NOT enable it yet)\n- enable: enable a registered agent (makes it available for execution)\n- disable: disable an agent (config stays registered)\n- remove: unregister an agent entirely"
-Dynamic agents are in memory and in-process | S/mcp/runtime/dynamic_agents.rs:18-22 | "//! and are stored in memory only." / "//! executed in-process using the session infrastructure."
-`enable` takes effect in the running session | S/mcp/runtime/dynamic_agents.rs:135-136 | "// Register the tool in the global tool map" / "crate::mcp::tool_map::register_dynamic_agent_tool(name);"
-Same name in config and dynamic is refused | S/mcp/agent/functions.rs:195 | "format!(\"Agent '{agent_name}' exists in both config and dynamic agents - ambiguous\"),"
-Config agent command is space-split | S/mcp/agent/functions.rs:255 | "let mut parts = command.split_whitespace();"
-Verify with `/mcp full` | D/usage/07-mcp-tools.md:19 | "`/mcp full` shows the schemas advertised by your enabled servers."
-Shipped agent points at a role that does not ship | D/usage/10-commands-and-layers.md:164-166 | "`octomind acp context_gatherer`, but the shipped local `[[roles]]` list has no role with that name. Define that role or"
-Shipped agent command | config-templates/default.toml:500 | "command = \"octomind acp context_gatherer\""
-Shipped roles are assistant, task_refiner, task_researcher, reduce | config-templates/default.toml:180,193,230,280 | "name = \"assistant\"" / "name = \"task_refiner\"" / "name = \"task_researcher\"" / "name = \"reduce\""
+## Model-triggered delegation
+
+Use a tap-defined role, not a config command or generated tool | [Tap delegation contract](taps.md#tap-delegation-contract) | “Only tap-defined roles can be delegated to; direct CLI local roles preserved.”
 
 ## Prompt templates
 Struct: `name`, `prompt` required, `description` optional | S/config/mod.rs:339-346 | "pub name: String," / "pub prompt: String," / "pub description: Option<String>,"
@@ -99,4 +73,3 @@ Shipped names | D/reference/03-config-reference.md:472 | "The template ships `re
 
 ## Doc and code conflicts
 `[[layers]]` "invoked over ACP" / "programmatically" vs no caller | D/reference/03-config-reference.md:380-381 | "`[[layers]]` are orchestration units invoked over ACP." (code: see Layers rows)
-Agent `command` called a "Shell command" vs space-split, no shell | D/reference/03-config-reference.md:437 | "Shell command starting an ACP server over stdio" (code: S/mcp/agent/functions.rs:255; D/usage/10-commands-and-layers.md:199 says "Whitespace-split executable and arguments")
