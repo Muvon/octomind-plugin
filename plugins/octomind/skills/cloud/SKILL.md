@@ -8,6 +8,16 @@ license: Apache-2.0
 
 An octo is an agent for one workstream: its own workspace directory on a machine, plus its sessions (conversations) and routines. Two separate HTTP surfaces, two separate credentials.
 
+## Personal runner enrollment
+
+If a machine wake returns `503 guest_starting`, repeat `POST /machines/{id}/start` on that machine. The runner continues the existing boot. A machine’s `runtime_observation` contains the last confirmed container state and timestamp when available. Its `runtime_usage` carries receive and transmit byte counters for the current boot. Personal-host traffic is excluded from hosted egress billing. `guest_boot_failed` means the guest failed its service checks.
+
+Use `GET /runners` to list registered hosts for the acting account. `POST /runners` with `{"name":"laptop"}` returns a one-time code and its Unix expiry. The operator submits it to `octorun enroll` on their host. Team enrollment requires the team owner. Treat the code as a credential. To place a machine on that host, pass `placement: {"kind":"personal","runnerId":"<id>"}` to machine creation. `PATCH /runners/{id}` with `{"draining":true}` closes new placements. `DELETE /runners/{id}` revokes access and leaves files on the host. For a native browser download, `POST /machines/{id}/download` with the guest file path and open the returned relative URL against the API origin.
+
+## Personal workflows and imported skills
+
+Read `GET /account/tap/listing` for account workflows and imported skill names. On runner-backed accounts `observed_machine` identifies the source of installed roles and capabilities and when it was last observed. To refresh one running machine, use `?machine_id=<id>&refresh=1`. Stored catalogs remain readable offline. The machine workflow editor uses `/machines/{id}/tap/workflows`: GET lists or reads by name, POST checks, PUT saves with `base_sha` (empty on create) and optional `previous` for rename, and DELETE removes by name. Keep local edits when `workflow_changed` is returned. Publishing an account workflow or importing a skill makes it available to the other machines on their next synchronization.
+
 ## Credentials
 
 | | Developer key | Hub key |
@@ -76,6 +86,8 @@ Details that matter:
 ## Busy sessions, retries, rate limits
 
 - One driver per session: a message while a turn is open returns `409 session_busy` (also for turns started from the panel). Do not blind-retry: poll `history` until `working` is false, or queue the message with `POST /sessions/{id}/queue` (`request_id` required, idempotent on it; it goes out when the session is free; max 20 queued/failed per session, else `409 queue_full`). Inspect with `GET /sessions/{id}/queue`.
+- Keep the same request ID, text and ordered media IDs for a runner retry. A confirmed retry returns its receipt. A changed input returns `409 request_conflict`. For `409 delivery_unknown`, read session history before deciding whether to send a new turn. After a reconnect the API resumes acknowledged turns from the stored cursor. Published artifact links serve their bytes again once the owning runner reconnects.
+- Runner Git worktrees use `/octos/{id}/worktree`. POST with `action` (`checkout`, `remove`, or `commitPush`), `repository`, `branch`, and a durable `operation_id`. Checkout accepts an optional `base`. Publishing requires `message`. GET with the repository and branch returns a change page. Pass its `signature` and `next` as `after` for further pages. GET with an entry’s `path_base64` returns its raw patch. Preserve the original operation ID across a disconnect. On `git_push_unconfirmed`, inspect the remote branch before taking further action.
 - Session create and message wake a suspended machine automatically; you do not manage machine state for them. `POST /machines/{id}/start` and `/stop` exist if you want to. Files endpoints do not wake it (below).
 - Send an `Idempotency-Key` header on every POST you may retry. A 2xx response is replayed for 24 h (same method, path and key; key up to 200 chars, stored response up to 1 MiB); errors are not stored, so they re-execute.
 - Rate limits are per developer key per minute, by plan (numbers: `.info.description` of the OpenAPI document). Every authenticated response has `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`. Over the limit: `429` with `Retry-After` (seconds) and body `["rate_limited", {"retry_after": n}]` - sleep that long, then retry.

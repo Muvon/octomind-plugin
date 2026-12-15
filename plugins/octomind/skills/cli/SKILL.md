@@ -155,7 +155,7 @@ stdin or running steps. A real run writes progress to stderr, and stdout stays e
 - `octomind vars [--preview | --expand]` shows the placeholders and their values.
 - `octomind server [TAG] [--host H] [-p PORT] [--sandbox] [--allow-origin URL]` starts the WebSocket server, by default on `127.0.0.1:8080`. It has no TLS and no
   authentication unless `OCTOMIND_SERVER_TOKEN` is set.
-- `octomind acp [TAG] [-n NAME] [-r SESSION] [--resume-recent] [-m MODEL] [--sandbox] [--readonly]` runs an ACP agent over stdio for editors.
+- `octomind acp [TAG] [-n NAME] [-r SESSION] [--resume-recent] [-m MODEL] [--effort LEVEL] [--sandbox] [--readonly]` runs an ACP agent over stdio for editors.
 - `octomind completion <bash|zsh|fish|powershell|elvish>` prints a shell completion script.
 
 ## Pitfalls

@@ -87,6 +87,7 @@ Unknown plain role names rejected, unless the name is a tap agent | D/usage/06-r
 Specialties are skills of a namespace, a variant is the exception; `OCTOMIND_SKILLS` preloads | D/integration/04-tap-system.md:175-205 | "A specialty inside the field (a procedure, a format, a" ; "jurisdiction, a platform) is a skill of the agent's namespace." ; "`OCTOMIND_SKILLS=a,b octomind run <name>` preloads it"
 Built-in tap and its revision come from `[registry] tap` and `ref` | D/reference/03-config-reference.md | "| `tap` | string | none; required, the template sets `\"muvon/tap\"` |" ; "| `ref` | string | none; required, set by the config template |" ; S/config/registry.rs:18-19 "Every field is required: `config-templates/default.toml` is the only place that holds a"
 `acp` accepts `--readonly` | D/reference/01-cli-reference.md | "| `--readonly` | | Offer and run only tools whose MCP `readOnlyHint` annotation is true"
+`acp` accepts `--effort LEVEL` | D/reference/01-cli-reference.md | "| `--effort LEVEL` | | Override reasoning effort: `none`, `low`, `medium`, `high`, `xhigh` or `max`."
 tap list/add/local symlink | D/reference/01-cli-reference.md:315 | "octomind tap" / "octomind tap myorg/my-tap" / "octomind tap myorg/my-tap /path/to/local/tap"
 tap myorg/x clones octomind-x repo | D/troubleshooting/01-common-issues.md:270 | "octomind tap myorg/my-agents     # clones github.com/myorg/octomind-my-agents"
 untap | D/reference/01-cli-reference.md:371 | "octomind untap myorg/my-tap"
