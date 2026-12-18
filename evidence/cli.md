@@ -56,6 +56,8 @@ config --upgrade | D/usage/03-configuration.md:15 | "octomind config --upgrade  
 Merge order, array/table rules | D/usage/03-configuration.md:194-199 | "`config.toml` loads first." ... "Files named `mcp-*.toml` load last" ... "Tables merge recursively and later scalar values replace earlier ones."
 Arrays of tables concatenated, same name last wins; other arrays replaced | D/usage/03-configuration.md:202 | "entries with the same `name` are deduplicated with the last entry kept." / "Other arrays are replaced by the later value."
 Same-named entry replaces whole entry | D/usage/03-configuration.md:202 | "The last same-named array entry replaces the whole entry, so repeat all required server or role fields."
+Global job timeout and hold defaults; zero disables protection | config-templates/default.toml:394-398 | `[jobs]`, `timeout_seconds = 900`, `hold_seconds = 300`
+Extend a job; cancel or release on expiry | S/mcp/orchestration/tap.rs:80 ; S/session/background_jobs.rs:366-396 | `tap extend` uses `session` (job id); tasks are signalled, resource-only watches are released
 Sibling settings.toml partial override example | D/usage/03-configuration.md:205-212 | "put this partial override in `settings.toml` alongside `config.toml`" (log_level = "debug"; [model] reasoning_effort = "high")
 Strict, not sparse overlays | D/reference/03-config-reference.md:916-917 | "Existing configs are strict, not sparse overlays on built-in defaults."
 Required fields must exist collectively | D/reference/03-config-reference.md:51-52 | "Existing files must collectively supply required fields; they are"
@@ -68,6 +70,17 @@ Sibling file with same key still wins on next load (config.toml loads first, sib
 --mcp-providers replaces list | D/reference/01-cli-reference.md:132 | "**Replace** the MCP server list: clears all configured servers, then adds each named one as a `builtin` server"
 Mutating flags apply changes then save | D/reference/01-cli-reference.md:126 | "**Mutating flags** (apply changes, then save to the loaded config path):"
 Stray *.toml in config dir merged | D/troubleshooting/01-common-issues.md:146 | "A stray `.toml` backup can therefore change the loaded settings."
+
+### Unix configuration reload
+
+Line references in this section are pinned to Octomind [0.80.2](https://github.com/muvon/octomind/tree/0.80.2) unless noted.
+
+Unix SIGHUP reload for interactive/daemon run, acp and server | D/usage/03-configuration.md:217-227 ; S/main.rs:195-199 ; S/config/reload.rs:50-55 | "`kill -HUP <pid>`" ; "Interactive and daemon `octomind run`, `octomind acp`, and `octomind server`"
+Original config directory and -c overrides; no .env reread | D/usage/03-configuration.md:225-227 | "read the original config directory in the usual merge order, with the original `-c` overrides. Reload does not create or migrate files or reread `.env`."
+Stderr/service logs report the result; rejection keeps last good config | D/usage/03-configuration.md:228-230 | "Use the process's stderr (or service logs) to confirm success or rejection. A rejection leaves the last accepted config active"
+In-flight turns keep their config; sockets stay open; accepted changes apply to the next turn and new sessions | D/usage/03-configuration.md:238-249 | "Existing sessions and WebSocket connections stay open." ; "New sessions and the next request or inbox turn use accepted changes" ; "In-flight turns keep their config."
+Startup-only restrictions include MCP routing, tool permissions, role membership, skill auto-activation, webhooks and the token threshold | S/config/reload.rs:97-126 | "MCP routing, role membership, or tool permissions" ; "accepted.skills.auto_activation != candidate.skills.auto_activation" ; "webhook definitions" ; "max_session_tokens_threshold"
+Listener settings are startup-only | D/usage/03-configuration.md:254-256 | "WebSocket listener address, allowed origins and connection token are startup settings."
 
 ## Model settings
 Root `default` is the agent for bare run; shipped value is `assistant` | D/reference/03-config-reference.md:72 | "| `default` | string | `\"assistant\"` | Default agent for bare `run`, `acp`, and `server`."

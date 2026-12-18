@@ -87,6 +87,21 @@ What writes where:
 The full rewrite folds sibling files' values into `config.toml` and loses comments, and a sibling file setting the same key still wins on the next load. Prefer editing a
 sibling TOML file.
 
+### Job timeouts
+
+The global `[jobs]` table warns about delegated runs and background jobs after `timeout_seconds = 900` (0 disables protection). If the warning offers `tap extend`, use the job ID as `session` to reset the timeout. If nobody extends within `hold_seconds = 300` after the warning reaches the session, Octomind stops delegated runs, requests cancellation of MCP tasks without confirming they stopped, and releases resource-only watches without stopping the server's job. Resume a timed-out tap run only after its stopped notice offers to continue it. Extend only while the job is still doing work your task needs; otherwise stop it if you can, or let the hold expire.
+
+### Reload a running process (Unix)
+
+On Octomind 0.80.2, save the TOML files, then send `kill -HUP <pid>` to the running `octomind run` (interactive or daemon),
+`octomind acp`, or `octomind server` process. The original config directory and `-c` overrides still apply; `.env` is not reread.
+In-flight turns keep their config and WebSocket connections stay open. Reloadable changes apply on the next turn or in new
+sessions. Check stderr or service logs: a rejected reload leaves the last good config active.
+
+Restart for startup-only changes such as MCP routing or tool permissions, role membership, `skills.auto_activation`,
+webhook definitions, `max_session_tokens_threshold`, and listener settings. See the
+[configuration guide](https://github.com/muvon/octomind/blob/0.80.2/doc/usage/03-configuration.md#reload-a-running-process-unix) for the full restrictions.
+
 ### Model settings
 
 In `[model]`: `name`, `reasoning_effort` (none, low, medium, high, xhigh, max), `max_tokens`, `max_retries`, `request_timeout_seconds` (one attempt's total deadline, 0 disables),
