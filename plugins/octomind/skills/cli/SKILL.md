@@ -87,9 +87,9 @@ What writes where:
 The full rewrite folds sibling files' values into `config.toml` and loses comments, and a sibling file setting the same key still wins on the next load. Prefer editing a
 sibling TOML file.
 
-### Job timeouts
+### Background jobs
 
-The global `[jobs]` table warns about delegated runs and background jobs after `timeout_seconds = 900` (0 disables protection). If the warning offers `tap extend`, use the job ID as `session` to reset the timeout. If nobody extends within `hold_seconds = 300` after the warning reaches the session, Octomind stops delegated runs, requests cancellation of MCP tasks without confirming they stopped, and releases resource-only watches without stopping the server's job. Resume a timed-out tap run only after its stopped notice offers to continue it. Extend only while the job is still doing work your task needs; otherwise stop it if you can, or let the hold expire.
+Background jobs (such as long shell commands) have no time limit and no settings. A job still running after about 3 minutes sends a status check with its latest output, then again at about 9, 21 and 45 minutes, each pause twice as long. The result still arrives by itself, so do not poll. Stop a job that is stuck, too broad or no longer needed with `monitor` action `stop` and its ID. Delegated runs and workflows get no status checks.
 
 ### Reload a running process (Unix)
 

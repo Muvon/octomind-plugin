@@ -56,8 +56,8 @@ config --upgrade | D/usage/03-configuration.md:15 | "octomind config --upgrade  
 Merge order, array/table rules | D/usage/03-configuration.md:194-199 | "`config.toml` loads first." ... "Files named `mcp-*.toml` load last" ... "Tables merge recursively and later scalar values replace earlier ones."
 Arrays of tables concatenated, same name last wins; other arrays replaced | D/usage/03-configuration.md:202 | "entries with the same `name` are deduplicated with the last entry kept." / "Other arrays are replaced by the later value."
 Same-named entry replaces whole entry | D/usage/03-configuration.md:202 | "The last same-named array entry replaces the whole entry, so repeat all required server or role fields."
-Global job timeout and hold defaults; zero disables protection | config-templates/default.toml:394-398 | `[jobs]`, `timeout_seconds = 900`, `hold_seconds = 300`
-Extend a job; cancel or release on expiry | S/mcp/orchestration/tap.rs:80 ; S/session/background_jobs.rs:366-396 | `tap extend` uses `session` (job id); tasks are signalled, resource-only watches are released
+Background jobs have no time limit; status checks at about 3, 9, 21 and 45 minutes | S/session/background_jobs.rs (`FIRST_CHECK`, `take_due_for_session`) | first check after 180 s, every later pause doubles; no config keys
+A status check shows the latest output and never stops a job; stopping is the agent's decision | S/session/job_wakeup.rs (`status_text`) ; S/mcp/orchestration/monitor.rs (`handle_stop`) | `monitor` action `stop` uses `id` (job id); delegated runs and workflows get no status checks
 Sibling settings.toml partial override example | D/usage/03-configuration.md:205-212 | "put this partial override in `settings.toml` alongside `config.toml`" (log_level = "debug"; [model] reasoning_effort = "high")
 Strict, not sparse overlays | D/reference/03-config-reference.md:916-917 | "Existing configs are strict, not sparse overlays on built-in defaults."
 Required fields must exist collectively | D/reference/03-config-reference.md:51-52 | "Existing files must collectively supply required fields; they are"
