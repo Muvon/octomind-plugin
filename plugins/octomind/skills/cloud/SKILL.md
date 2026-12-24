@@ -32,7 +32,8 @@ Read `GET /account/tap/listing` for account workflows and imported skill names. 
 - Create them in the panel Keys page (`https://octomind.run/app/keys`). No developer key exists by default. With an existing developer key, `POST /account/keys` mints either: body `{"name":"ci","kind":"api"}` or `{"kind":"hub"}` (default `hub`). The plaintext is shown once.
 - A key is bound to its context: personal key = personal account, team-owned key = the team.
 - NEVER ask the user to paste a key into chat and never echo one. Test presence with `[ -n "$OCTOMIND_API_KEY" ]`. If unset, tell the user to create the key in the panel and `export` it in their own shell.
-- Do not try the cloud MCP server (`/api/v1/mcp`). It needs a hub key plus an `X-Octomind-Machine` header and is for agents running inside cloud machines, not for an external client.
+- An AI app that supports remote MCP servers can use octos with no key: the public MCP server is `https://api.octomind.run/mcp`, and the user signs in and allows the app in their browser. In Claude Code: `claude mcp add --transport http octomind https://api.octomind.run/mcp`, then `/mcp`. If its tools (`octomind_list_octos`, `octomind_send_message`, `octomind_read_octo`, …) are already connected, prefer them to `curl`. Connected apps are listed and disconnected on the Keys page.
+- Do not try the other MCP server, `/api/v1/mcp`. It needs a hub key plus an `X-Octomind-Machine` header and is for agents running inside cloud machines, not for an external client.
 
 ## Step 0: read the contract
 
